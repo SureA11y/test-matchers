@@ -739,6 +739,13 @@ Scanned with @surea11y/core 1.12.0.
 Questions, which only a person can answer: manual-review.
 ```
 
+## What changes with `@surea11y/core` 1.19
+
+With `@surea11y/core` 1.19.0, what a test through this matcher shows differently from 1.18 (core's [`CHANGELOG.md`](https://github.com/SureA11y/core/blob/main/CHANGELOG.md) has the full list):
+
+- **`failGate`.** Core documents which built-in rules can never fail, and `{ failGate: true }` leaves them out of the scan, for the same failures in less time ([more](#faster-fail-only-assertions-failgate)). With 1.18 the option runs every rule.
+- **Results you may notice.** A result no longer holds keys whose value is `undefined`: a check's `summaryKey` and `i18nKey` and a finding's `data.details.backgroundFillType` and `data.details.attr` are left out where they have no value. The matcher's verdicts and messages don't change, but a test that snapshots a scan result sees those keys go.
+
 ## What changes with `@surea11y/core` 1.17 and 1.18
 
 With `@surea11y/core` 1.18.0, what a test through this matcher shows differently from 1.16 (core's [`CHANGELOG.md`](https://github.com/SureA11y/core/blob/main/CHANGELOG.md) has the full list):
