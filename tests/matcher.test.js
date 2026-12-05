@@ -536,3 +536,51 @@ const profileGaps = (() => {
     expect(toHaveNoA11yViolations(document, { profile: ['wcag22-aa'] }).pass).toBe(true);
   });
 });
+
+describe('failGate', () => {
+  const { configureA11yMatchers } = require('../src/matcher');
+  let ruleOutcomes = null;
+  try {
+    ruleOutcomes = require('@surea11y/core/rule-outcomes');
+  } catch {
+    ruleOutcomes = null;
+  }
+  const withOutcomes = ruleOutcomes ? test : test.skip;
+  const PAGE = '<main><img src="a.png"><button></button><input type="text"><a href="#"></a><div role="button">x</div><h3>h</h3><p style="color:#aaa;background:#fff">grey</p></main>';
+  const failures = (message) => message.split('\n').filter((line) => / \((critical|serious|moderate|minor)\)/.test(line) && !/needs review|likely/.test(line)).sort();
+
+  afterEach(() => configureA11yMatchers(null));
+
+  withOutcomes('the same verdict and failures as a full scan, with fewer rules run', () => {
+    document.body.innerHTML = PAGE;
+    const full = toHaveNoA11yViolations(document.body);
+    const gated = toHaveNoA11yViolations(document.body, { failGate: true });
+    expect(gated.pass).toBe(full.pass);
+    expect(full.pass).toBe(false);
+    expect(failures(gated.message())).toEqual(failures(full.message()));
+
+    const fullScan = scanElement(document.body);
+    const listed = ruleOutcomes.rulesWithoutFailOutcome({});
+    const gatedScan = scanElement(document.body, { rules: { exclude: listed } });
+    expect(gatedScan.checksResults.length).toBeLessThan(fullScan.checksResults.length);
+  });
+
+  withOutcomes('a rule a runOnly object names still runs, and a runOnly list runs every rule', () => {
+    document.body.innerHTML = PAGE;
+    const listed = ruleOutcomes.rulesWithoutFailOutcome({})[0];
+    configureA11yMatchers({ failGate: true });
+    const named = toHaveNoA11yViolations(document.body, { runOnly: { includeRuleIds: [listed, 'img-alt-present'] } });
+    expect(named.pass).toBe(false);
+    const asList = toHaveNoA11yViolations(document.body, { runOnly: ['img-alt-present'] });
+    expect(asList.pass).toBe(false);
+  });
+
+  test('refuses leanFail, in an assertion and in configureA11yMatchers()', () => {
+    document.body.innerHTML = PAGE;
+    expect(() => toHaveNoA11yViolations(document.body, { failGate: true, leanFail: true })).toThrow(/failGate leaves out the rules whose questions leanFail reads/);
+    expect(() => configureA11yMatchers({ failGate: true, leanFail: true })).toThrow(TypeError);
+    configureA11yMatchers({ leanFail: true });
+    expect(() => toHaveNoA11yViolations(document.body, { failGate: true })).toThrow(TypeError);
+    expect(() => toHaveNoA11yViolations(document.body, { failGate: 'yes' })).toThrow(/failGate must be true or false/);
+  });
+});

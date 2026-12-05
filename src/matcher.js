@@ -22,7 +22,7 @@ const DETACHED_NOTE =
 // What decides which findings fail an assertion and how they are listed:
 // the options configureA11yMatchers() sets for every assertion, and an
 // assertion's own options override, one by one.
-const GATE_KEYS = ['failOnSeverity', 'leanFail', 'wcagOnly', 'howToCheck'];
+const GATE_KEYS = ['failOnSeverity', 'leanFail', 'wcagOnly', 'howToCheck', 'failGate'];
 
 // The keys of the options form, toHaveNoA11yViolations({ engineOptions,
 // runOnly, ...gate options }). None of them is an engine option, so an
@@ -32,7 +32,7 @@ const OPTION_KEYS = ['engineOptions', 'runOnly'].concat(GATE_KEYS);
 const SEVERITIES = ['minor', 'moderate', 'serious', 'critical'];
 
 // Set by configureA11yMatchers(); an assertion's own options override each.
-const NO_DEFAULTS = { failOnSeverity: null, leanFail: false, wcagOnly: false, howToCheck: false };
+const NO_DEFAULTS = { failOnSeverity: null, leanFail: false, wcagOnly: false, howToCheck: false, failGate: false };
 let defaults = { ...NO_DEFAULTS };
 
 function isPlainObject(value) {
@@ -49,11 +49,11 @@ function readLevel(value, where) {
 }
 
 // The gate options an object gives, checked, and only those it gives:
-// { failOnSeverity?, leanFail?, wcagOnly?, howToCheck? }.
+// { failOnSeverity?, leanFail?, wcagOnly?, howToCheck?, failGate? }.
 function readGate(options, where) {
   const gate = {};
   if ('failOnSeverity' in options) gate.failOnSeverity = readLevel(options.failOnSeverity, where);
-  for (const name of ['leanFail', 'wcagOnly', 'howToCheck']) {
+  for (const name of ['leanFail', 'wcagOnly', 'howToCheck', 'failGate']) {
     if (options[name] === undefined) continue;
     if (typeof options[name] !== 'boolean') throw new TypeError(`${where}: ${name} must be true or false.`);
     gate[name] = options[name];
@@ -68,13 +68,21 @@ function rejectUnknown(options, keys, where, hint) {
   }
 }
 
-// The defaults with an assertion's own gate options laid over them, and
-// wcagOnly checked against the leanFail it narrows.
-function settle(own, where) {
-  const gate = { ...defaults, ...own };
+// The gate options checked against each other: wcagOnly narrows leanFail,
+// and failGate leaves out the rules whose questions leanFail reads.
+function checkGate(gate, where) {
   if (gate.wcagOnly && !gate.leanFail) {
     throw new TypeError(`${where}: wcagOnly narrows leanFail; pass leanFail: true with it.`);
   }
+  if (gate.failGate && gate.leanFail) {
+    throw new TypeError(`${where}: failGate leaves out the rules whose questions leanFail reads; pass one or the other.`);
+  }
+}
+
+// The defaults with an assertion's own gate options laid over them, checked.
+function settle(own, where) {
+  const gate = { ...defaults, ...own };
+  checkGate(gate, where);
   return gate;
 }
 
@@ -105,7 +113,7 @@ function readArguments(first, rest) {
 
 // Sets what every toHaveNoA11yViolations() assertion uses unless it says
 // otherwise, from a setup file: { failOnSeverity, leanFail, wcagOnly,
-// howToCheck }, the gate options an assertion takes. An assertion's own
+// howToCheck, failGate }, the gate options an assertion takes. An assertion's own
 // options override each one it gives (failOnSeverity: null or leanFail:
 // false turns that default off there). Called again, it replaces every
 // default; with null, it clears them.
@@ -119,9 +127,7 @@ function configureA11yMatchers(options) {
   }
   rejectUnknown(options, GATE_KEYS, 'configureA11yMatchers()', `it takes ${GATE_KEYS.join(', ')}.`);
   const gate = { ...NO_DEFAULTS, ...readGate(options, 'configureA11yMatchers()') };
-  if (gate.wcagOnly && !gate.leanFail) {
-    throw new TypeError('configureA11yMatchers(): wcagOnly narrows leanFail; pass leanFail: true with it.');
-  }
+  checkGate(gate, 'configureA11yMatchers()');
   defaults = gate;
 }
 
@@ -310,7 +316,7 @@ function withSingleProfileNotRun(result, engineOptions) {
 // lists every failure, marking those below the level. Each of these can be
 // set for every assertion with configureA11yMatchers().
 function toHaveNoA11yViolations(received, ...args) {
-  const { engineOptions, runOnly, failOnSeverity: level, leanFail, wcagOnly, howToCheck } = readArguments(args[0], args.slice(1));
+  const { engineOptions, runOnly, failOnSeverity: level, leanFail, wcagOnly, howToCheck, failGate } = readArguments(args[0], args.slice(1));
   if (level && typeof bindingBase.getGatingFailures !== 'function') {
     throw new Error('toHaveNoA11yViolations(): failOnSeverity needs @surea11y/binding-base 1.6.0 or later.');
   }
@@ -319,7 +325,10 @@ function toHaveNoA11yViolations(received, ...args) {
   if (received && Array.isArray(received.checksResults)) {
     result = received;
   } else if (received && typeof received.nodeType === 'number') {
-    result = scanElement(received, engineOptions || {}, runOnly === undefined ? null : runOnly);
+    const scan = failGate
+      ? withFailGate(engineOptions || {}, runOnly === undefined ? null : runOnly)
+      : { engineOptions: engineOptions || {}, runOnly: runOnly === undefined ? null : runOnly };
+    result = scanElement(received, scan.engineOptions, scan.runOnly);
     scannedElement = received.nodeType !== 9; /* Node.DOCUMENT_NODE */
     result = withSingleProfileNotRun(result, engineOptions || {});
   } else {
@@ -360,6 +369,35 @@ function toHaveNoA11yViolations(received, ...args) {
   };
 
   return { pass, message };
+}
+
+// failGate: the scan's arguments with the built-in rules core documents as
+// never failing left out (core 1.19's rule-outcomes), the rules its packs or
+// custom rules change kept, as core works them out from the options. A
+// runOnly object gets them in excludeRuleIds, as the engine reads rules
+// there; the rules it names still run. As given where core has no
+// rule-outcomes, a pack is named only by string, or runOnly is a list.
+function withFailGate(engineOptions, runOnly) {
+  const asGiven = { engineOptions, runOnly };
+  let outcomes;
+  try {
+    outcomes = require('@surea11y/core/rule-outcomes');
+  } catch {
+    return asGiven;
+  }
+  if (!outcomes || typeof outcomes.rulesWithoutFailOutcome !== 'function') return asGiven;
+  if (Array.isArray(engineOptions.packs) && engineOptions.packs.some((p) => !isPlainObject(p))) return asGiven;
+  if (runOnly !== null && !isPlainObject(runOnly)) return asGiven;
+  const named = new Set(((runOnly && Array.isArray(runOnly.includeRuleIds) && runOnly.includeRuleIds) || []).map((id) => String(id).toLowerCase()));
+  const skips = outcomes.rulesWithoutFailOutcome(engineOptions).filter((id) => !named.has(String(id).toLowerCase()));
+  if (!skips.length) return asGiven;
+  if (runOnly) {
+    const excluded = Array.isArray(runOnly.excludeRuleIds) ? runOnly.excludeRuleIds : [];
+    return { engineOptions, runOnly: { ...runOnly, excludeRuleIds: excluded.concat(skips) } };
+  }
+  const rules = isPlainObject(engineOptions.rules) ? engineOptions.rules : {};
+  const exclude = Array.isArray(rules.exclude) ? rules.exclude : [];
+  return { engineOptions: { ...engineOptions, rules: { ...rules, exclude: exclude.concat(skips) } }, runOnly };
 }
 
 module.exports = { toHaveNoA11yViolations, configureA11yMatchers };

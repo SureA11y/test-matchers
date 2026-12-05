@@ -110,3 +110,18 @@ test('the options form takes leanFail, and the message lists the questions with 
   document.body.insertAdjacentHTML('beforeend', '<img src="x.png">');
   expect(() => expect(document.body).toHaveNoA11yViolations()).toThrow(/manual review[\s\S]*heading-order \(minor, likely fails\)[\s\S]*Why it likely fails: /);
 });
+
+test('failGate: the same verdict as a full scan', async () => {
+  let outcomes = null;
+  try {
+    outcomes = await import('@surea11y/core/rule-outcomes');
+  } catch {
+    outcomes = null;
+  }
+  if (!outcomes) return;
+  document.body.innerHTML = '<main><img src="a.png"><button></button></main>';
+  const full = toHaveNoA11yViolations(document.body);
+  const gated = toHaveNoA11yViolations(document.body, { failGate: true });
+  expect(gated.pass).toBe(full.pass);
+  expect(full.pass).toBe(false);
+});

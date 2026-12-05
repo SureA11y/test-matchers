@@ -93,6 +93,12 @@ export interface A11yGateOptions {
   wcagOnly?: boolean;
   /** List every question in the failure message in full, with the steps that answer it. */
   howToCheck?: boolean;
+  /**
+   * Leave out of the scan the built-in rules core documents as never failing
+   * (@surea11y/core 1.19 and later): the same failures, in less time. Their
+   * questions leave the message, so not with leanFail. Default: false.
+   */
+  failGate?: boolean;
 }
 
 /** toHaveNoA11yViolations()'s options form, in place of (engineOptions, runOnly, options). */

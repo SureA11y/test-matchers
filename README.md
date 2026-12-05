@@ -244,9 +244,9 @@ If `#main` matches nothing, `@surea11y/core` (1.10.0 and later) scans nothing an
 | `engineOptions` | `object` (optional) | Passed straight through to `@surea11y/core`'s scan — the same options object used everywhere else in the surea11y ecosystem. See [Filtering and configuring scans](#filtering-and-configuring-scans-engineoptions) below and the engine's own [`ENGINE_OPTIONS.md`](https://github.com/SureA11y/core/blob/main/docs/ENGINE_OPTIONS.md). Ignored when `received` is already a scan result. |
 | `runOnly` | `object`, `string` or `string[]` (optional) | Passed straight through as the scan's `runOnly`, `runDomRulesInPage`'s fourth argument: a WCAG target (`{ wcag: { version: '2.2', level: 'AA' } }`), `bestPractices`, rule ids or tags. See [Choosing a WCAG target](#choosing-a-wcag-target-runonly). Ignored when `received` is already a scan result. |
 
-| `options` | `object` (optional) | `{ failOnSeverity?, leanFail?, wcagOnly?, howToCheck? }`, as in the table below; each overrides the default [`configureA11yMatchers()`](#configurea11ymatchersoptions) set. |
+| `options` | `object` (optional) | `{ failOnSeverity?, leanFail?, wcagOnly?, howToCheck?, failGate? }`, as in the table below; each overrides the default [`configureA11yMatchers()`](#configurea11ymatchersoptions) set. |
 
-The second argument can instead be one options object, `{ engineOptions?, runOnly?, failOnSeverity?, leanFail?, wcagOnly?, howToCheck? }`:
+The second argument can instead be one options object, `{ engineOptions?, runOnly?, failOnSeverity?, leanFail?, wcagOnly?, howToCheck?, failGate? }`:
 
 | Option | Meaning |
 |---|---|
@@ -255,6 +255,7 @@ The second argument can instead be one options object, `{ engineOptions?, runOnl
 | `leanFail` | `true` also fails on the `cantTell` findings that lean fail (`@surea11y/core` 1.14.0 and later), as core's `leaningFailures()` lists them. See [Findings that need review](#findings-that-need-review-leans-and-how-to-check). Default `false`. |
 | `wcagOnly` | With `leanFail`: only those of rules mapped to a WCAG criterion, leaving the best practices out. |
 | `howToCheck` | `true` lists every question in the failure message in full, with the steps that answer it. |
+| `failGate` | `true` leaves out of the scan the built-in rules core documents as never failing, for a faster assertion with the same failures. Not with `leanFail`. See [Faster fail-only assertions](#faster-fail-only-assertions-failgate). |
 
 An object is read as this form when it has any of these keys, none of which is an engine option; one that mixes them with engine options (`{ leanFail: true, rules: ... }`), or a `runOnly` given beside it as a second argument, throws a `TypeError`. `(engineOptions, runOnly)` works as before, and takes the other options as a third argument (`(null, null, { failOnSeverity: 'serious' })`).
 
@@ -284,7 +285,7 @@ expect(container).toHaveNoA11yViolations({ strictOptions: true, locale: 'fr' });
 
 ### `configureA11yMatchers(options)`
 
-Sets what every `toHaveNoA11yViolations()` assertion uses unless it says otherwise, from your setup file: `{ failOnSeverity?, leanFail?, wcagOnly?, howToCheck? }`, the options in the table above. An assertion's own options override each one they give (`failOnSeverity: null` or `leanFail: false` turns that default off there). Called again, it replaces every default; `configureA11yMatchers(null)` clears them. An option it doesn't know, or a value that isn't one, throws a `TypeError`. `failOnSeverity` needs `@surea11y/binding-base` 1.6.0 (installed with this package).
+Sets what every `toHaveNoA11yViolations()` assertion uses unless it says otherwise, from your setup file: `{ failOnSeverity?, leanFail?, wcagOnly?, howToCheck?, failGate? }`, the options in the table above. An assertion's own options override each one they give (`failOnSeverity: null` or `leanFail: false` turns that default off there). Called again, it replaces every default; `configureA11yMatchers(null)` clears them. An option it doesn't know, or a value that isn't one, throws a `TypeError`. `failOnSeverity` needs `@surea11y/binding-base` 1.6.0 (installed with this package).
 
 ```js
 configureA11yMatchers({ failOnSeverity: 'serious', leanFail: true, wcagOnly: true });
@@ -324,6 +325,18 @@ expect(container).toHaveNoA11yViolations(null, null, { failOnSeverity: 'critical
 ```
 
 Only findings of failing rules at that level or above fail the assertion: the same failures `surea11y scan --fail-on-severity` counts. With `leanFail`, a likely failure counts only at that level or above too, and is otherwise listed with the questions. When it does fail, the message lists every failure and marks those below the level `(moderate, below failOnSeverity serious, does not fail the test)`. A passing assertion prints nothing, as Jest and Vitest do for every passing assertion. `fail` keeps its meaning, a definite violation; the level only picks which ones fail the test. Scan gaps (a scope that matched nothing, a custom rule or pack that didn't run) fail the assertion whatever the level.
+
+
+## Faster fail-only assertions (`failGate`)
+
+An assertion fails on failures, and by default questions (`cantTell`) only appear in its message. `failGate: true` leaves out of the scan the built-in rules `@surea11y/core` documents as never failing: the same failures fail the same assertions, and each scan takes less time. Set it for the whole suite, or for one assertion:
+
+```js
+configureA11yMatchers({ failGate: true });
+expect(container).toHaveNoA11yViolations({ failGate: true });
+```
+
+Core works the list out from the scan's options, so the rules a pack or a custom rule changes are kept, and a rule a `runOnly` object names in `includeRuleIds` still runs. The questions of the rules left out no longer appear in the failure message, so it can't be combined with `leanFail`, which fails on them (a `TypeError` says so). It needs `@surea11y/core` 1.19 or later; with an older core, a pack named only by string, or a `runOnly` given as a list, the scan runs every rule. A precomputed result is asserted on as it is.
 
 ## Filtering and configuring scans (`engineOptions`)
 
