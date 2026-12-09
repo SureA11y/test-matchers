@@ -37,7 +37,7 @@ test('MyComponent has no accessibility violations', () => {
 });
 ```
 
-`@surea11y/core`, the engine, comes with this package, but list it in your own `package.json` too, as the line above does: 2.0 will no longer install it for you (see [Install](#install)). Full [Setup](#setup), including the config files and TypeScript, is below.
+`@surea11y/core`, the engine, is a peer dependency: list it in your own `package.json`, as the line above does (see [Install](#install)). Full [Setup](#setup), including the config files and TypeScript, is below.
 
 ## Do you need this package?
 
@@ -49,7 +49,7 @@ surea11y comes as a few packages. Pick by where you want the check to run:
 | Check built HTML or a page from the **terminal or CI**, outside a test runner | [`@surea11y/cli`](https://github.com/SureA11y/cli) |
 | Call the **engine** yourself and work with the raw scan result | [`@surea11y/core`](https://github.com/SureA11y/core) |
 
-If you write component tests with Jest or Vitest, this is the one to start with: it brings core with it. You don't need it to use the CLI, or to call core directly.
+If you write component tests with Jest or Vitest, this is the one to start with, with core beside it. You don't need it to use the CLI, or to call core directly.
 
 ### If you've used another accessibility matcher
 
@@ -79,9 +79,9 @@ Your test environment must be jsdom-based — this matcher scans whatever `docum
 npm install --save-dev @surea11y/core @surea11y/test-matchers
 ```
 
-`@surea11y/core` 1.18.0 or later, the engine, comes with this package as a regular dependency, so a project that doesn't list it still works. Listing it yourself, as the line above does, gives your tests and anything else in your project that uses core one shared copy.
+`@surea11y/core` 1.18.0 or later, the engine, is a peer dependency: list it in your own `package.json`, as the line above does, and your tests, and anything else in your project that uses core, share the one copy your project installs. npm and pnpm install it if you leave it out; Yarn only warns, and this package then can't load it.
 
-**Coming in 2.0:** core becomes a peer dependency, so this package will no longer install it for you. Add `@surea11y/core` to your `package.json` now and 2.0 needs no change.
+**Upgrading from 1.x:** 1.x brought its own core as a regular dependency, and a package manager could keep that copy at an older version than your project's and scan with it. If your `package.json` already lists `@surea11y/core`, as the install line has always said, 2.0 needs no change.
 
 ## Setup
 
