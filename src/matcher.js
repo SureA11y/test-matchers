@@ -139,6 +139,13 @@ function gates(severity, level) {
   return SEVERITIES.indexOf(String(severity || '').toLowerCase()) >= SEVERITIES.indexOf(level);
 }
 
+// A finding's severity: its own where its rule grades its findings
+// (@surea11y/core 1.20.0 and later), else its rule's, as core's occurrenceSeverity reads it.
+function findingSeverity(check, occurrence) {
+  const own = occurrence && typeof occurrence === 'object' ? occurrence.severity : undefined;
+  return SEVERITIES.includes(own) ? own : check.severity;
+}
+
 // A finding about the scanned element as a whole (manual-review) is located
 // by the temporary attribute scanElement() scoped the scan with, which
 // means nothing to a reader once it's gone: such a finding has no location.
@@ -159,9 +166,9 @@ function plural(n, one, many) {
 // failing rule's questions are questions. `counted` holds what fails the
 // assertion: every failure, and with leanFail the questions core's
 // leaningFailures() returns, those of a rule below `level` (failOnSeverity)
-// left out. A failure below it is listed there too, marked by
-// formatFailures(), but not counted; a likely failure below it stays a
-// question. `questions` holds the other questions. Each is a list of checks
+// left out. A failure below it, by the rule's severity or the finding's own,
+// is listed there too, marked by formatFailures(), but not counted; a likely
+// failure below the rule's stays a question. `questions` holds the other questions. Each is a list of checks
 // with only those occurrences, for formatFailures().
 function splitFindings(result, leaning, level) {
   const { occurrenceOutcome } = require('@surea11y/core');
@@ -186,11 +193,14 @@ function splitFindings(result, leaning, level) {
     }
     const failing = [];
     const asked = [];
+    let ruleFailures = 0;
+    let atLevel = 0;
     for (const occurrence of occurrences) {
       const tier = occurrenceOutcome(check, occurrence);
       if (tier === 'fail') {
         failing.push(occurrence);
-        if (counts) failures += 1;
+        ruleFailures += 1;
+        if (gates(findingSeverity(check, occurrence), level)) atLevel += 1;
       } else if (tier === 'cantTell' && counts && leaning.has(occurrence)) {
         failing.push(occurrence);
         likelyFailures += 1;
@@ -198,6 +208,9 @@ function splitFindings(result, leaning, level) {
         asked.push(occurrence);
       }
     }
+    // The gate is the rule's; its findings at the level are those counted,
+    // or all of them where none says it is.
+    if (counts) failures += atLevel || ruleFailures;
     if (failing.length) counted.push({ ...check, occurrences: failing.map(located) });
     if (asked.length) questions.push({ ...check, occurrences: asked.map(located) });
   }
@@ -313,7 +326,8 @@ function withSingleProfileNotRun(result, engineOptions) {
 // (core's leaningFailures(), with `wcagOnly` as `leanFailWcagOnly`).
 // `failOnSeverity` makes only findings of rules of that severity or above
 // fail it, as `surea11y scan --fail-on-severity` does; the message still
-// lists every failure, marking those below the level. Each of these can be
+// lists every failure, marking those below the level, by each finding's own
+// severity where its rule grades its findings. Each of these can be
 // set for every assertion with configureA11yMatchers().
 function toHaveNoA11yViolations(received, ...args) {
   const { engineOptions, runOnly, failOnSeverity: level, leanFail, wcagOnly, howToCheck, failGate } = readArguments(args[0], args.slice(1));
