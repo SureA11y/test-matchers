@@ -74,3 +74,39 @@ describe('failOnSeverity', () => {
     expect(leaning).toHaveNoA11yViolations({ leanFail: false });
   });
 });
+
+describe('failOnSeverity with a rule that grades its findings', () => {
+  const graded = {
+    checksResults: [
+      {
+        ruleId: 'text-spacing-content-loss',
+        title: 'Text spacing',
+        outcome: 'fail',
+        severity: 'serious',
+        occurrences: [
+          { selector: 'p.a', summary: 'Last word cut off.', severity: 'moderate', severityBasis: { key: 'wordEnd', why: 'The word can usually still be read.' } },
+          { selector: 'p.b', summary: 'Words cut off.', severity: 'serious', severityBasis: { key: 'contentLost', why: 'Words can no longer be read.' } }
+        ]
+      }
+    ]
+  };
+
+  test('the message counts the finding at the level and marks the one below it', () => {
+    const { pass, message } = toHaveNoA11yViolations(graded, { failOnSeverity: 'serious' });
+    expect(pass).toBe(false);
+    const text = message();
+    expect(text).toMatch(/of severity serious or above, but found 1:/);
+    expect(text).toMatch(/^1\) text-spacing-content-loss \(serious\): Words cut off\.\n {3}at p\.b\n {3}Severity serious: Words can no longer be read\.$/m);
+    expect(text).toMatch(/^2\) text-spacing-content-loss \(moderate, below failOnSeverity serious, does not fail the test\): Last word cut off\.\n {3}at p\.a\n {3}Severity moderate: The word can usually still be read\.$/m);
+    expect(toHaveNoA11yViolations(graded).message()).toMatch(/but found 2:/);
+  });
+
+  test('the gate stays the rule\'s', () => {
+    expect(graded).not.toHaveNoA11yViolations({ failOnSeverity: 'serious' });
+    expect(graded).toHaveNoA11yViolations({ failOnSeverity: 'critical' });
+    const mislabelled = { checksResults: [{ ...graded.checksResults[0], occurrences: [graded.checksResults[0].occurrences[0]] }] };
+    const { pass, message } = toHaveNoA11yViolations(mislabelled, { failOnSeverity: 'serious' });
+    expect(pass).toBe(false);
+    expect(message()).toMatch(/but found 1:/);
+  });
+});
