@@ -75,7 +75,17 @@ describe('failOnSeverity', () => {
   });
 });
 
-describe('failOnSeverity with a rule that grades its findings', () => {
+// A binding-base that reads each finding's own severity (with core 1.20.0 and later) prints why it has it.
+const { formatFailures } = require('@surea11y/binding-base');
+const GRADES = /Severity moderate: why/.test(
+  formatFailures({
+    checksResults: [
+      { ruleId: 'r', outcome: 'fail', severity: 'moderate', occurrences: [{ selector: 'a', summary: 's', severity: 'moderate', severityBasis: { key: 'k', why: 'why' } }] }
+    ]
+  })
+);
+
+(GRADES ? describe : describe.skip)('failOnSeverity with a rule that grades its findings', () => {
   const graded = {
     checksResults: [
       {
