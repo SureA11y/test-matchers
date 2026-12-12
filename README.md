@@ -723,7 +723,7 @@ The element given to toHaveNoA11yViolations() is not in the document the scan ru
 
 Nothing was scanned: the scan scope matched no element ("[data-surea11y-jest-scope=\"…\"]").
 
-Scanned with @surea11y/core 1.12.0.
+Scanned with @surea11y/core 1.20.0.
 ```
 
 A pack that did not run is named with the reason; the findings line above it covers the rules that did run:
@@ -733,9 +733,9 @@ expected no accessibility violations, but the scan left out what it was asked to
 
 No accessibility violations found in what was scanned.
 
-Pack "@acme/a11y-policy" did not run: it supports core ^2.0.0, and this is core 1.12.0.
+Pack "@acme/a11y-policy" did not run: it supports core ^2.0.0, and this is core 1.20.0.
 
-Scanned with @surea11y/core 1.12.0.
+Scanned with @surea11y/core 1.20.0.
 
 1 finding needs manual review (cantTell, not counted as failures):
 
