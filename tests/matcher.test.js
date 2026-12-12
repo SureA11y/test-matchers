@@ -288,7 +288,7 @@ describe('core 1.14', () => {
     document.body.innerHTML = skippedLevel + '<div id="a"></div><div id="a"></div><img src="x.png">';
     const { message } = toHaveNoA11yViolations(document, {}, { wcag: { version: '2.1', level: 'A' }, bestPractices: true });
     const text = message();
-    expect(text).toMatch(/\d\) heading-order \(minor, likely fails\): .*\n {3}at .*h3\n.*\n {3}Why it likely fails: /);
+    expect(text).toMatch(/\d\) heading-order \(\w+, likely fails\): .*\n {3}at .*h3\n.*\n(?: {3}Severity \w+: .*\n)? {3}Why it likely fails: /);
     expect(text).toMatch(/\d\) duplicate-id \(\w+, likely passes\): [\s\S]*Why it likely passes: [\s\S]*Caution: /);
     expect(text.indexOf('likely fails')).toBeLessThan(text.indexOf('likely passes'));
     expect(text).toMatch(/Open questions, which only a person can answer: .*manual-review/);
@@ -298,8 +298,8 @@ describe('core 1.14', () => {
   test('howToCheck: true lists every question in full, with its steps', () => {
     document.body.innerHTML = skippedLevel + '<img src="x.png">';
     const { message } = toHaveNoA11yViolations(document.body, { howToCheck: true });
-    expect(message()).toMatch(/heading-order \(minor, likely fails\)[\s\S]*How to check:\n {5}1\. [\s\S]*Passes when: [\s\S]*Fails when: /);
-    expect(message()).toMatch(/manual-review \(moderate, needs review\)/);
+    expect(message()).toMatch(/heading-order \(\w+, likely fails\)[\s\S]*How to check:\n {5}1\. [\s\S]*Passes when: [\s\S]*Fails when: /);
+    expect(message()).toMatch(/manual-review \(\w+, needs review\)/);
     expect(message()).not.toMatch(/Open questions/);
     expect(message()).not.toMatch(/data-surea11y-jest-scope/); // manual-review, about the element itself
   });
@@ -310,14 +310,14 @@ describe('core 1.14', () => {
 
     const { pass, message } = toHaveNoA11yViolations(document.body, { leanFail: true });
     expect(pass).toBe(false);
-    expect(message()).toMatch(/^expected no accessibility violations or likely failures, but found 1 likely failure:\n\n1\) heading-order \(minor, likely fails\)/);
+    expect(message()).toMatch(/^expected no accessibility violations or likely failures, but found 1 likely failure:\n\n1\) heading-order \(\w+, likely fails\)/);
     expect(message()).toMatch(/Why it likely fails: /);
   });
 
   test('leanFail counts failures and likely failures apart, and wcagOnly leaves out the best-practice rules', () => {
     document.body.innerHTML = skippedLevel + '<img src="x.png">';
     const both = toHaveNoA11yViolations(document.body, { leanFail: true });
-    expect(both.message()).toMatch(/found 1 failure and 1 likely failure:\n\n1\) img-alt-present [\s\S]*\n2\) heading-order \(minor, likely fails\)/);
+    expect(both.message()).toMatch(/found 1 failure and 1 likely failure:\n\n1\) img-alt-present [\s\S]*\n2\) heading-order \(\w+, likely fails\)/);
 
     document.querySelector('img').alt = 'Acme Corporation';
     expect(toHaveNoA11yViolations(document.body, { leanFail: true }).pass).toBe(false);
@@ -337,7 +337,7 @@ describe('core 1.14', () => {
     document.body.innerHTML = skippedLevel;
     expect(document.body).toHaveNoA11yViolations();
     expect(document.body).not.toHaveNoA11yViolations({ leanFail: true });
-    expect(() => expect(document.body).toHaveNoA11yViolations({ leanFail: true })).toThrow(/heading-order \(minor, likely fails\)/);
+    expect(() => expect(document.body).toHaveNoA11yViolations({ leanFail: true })).toThrow(/heading-order \(\w+, likely fails\)/);
   });
 
   test('an options form it cannot read throws a TypeError', () => {

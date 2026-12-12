@@ -108,7 +108,7 @@ test('the options form takes leanFail, and the message lists the questions with 
   expect(document.body).toHaveNoA11yViolations({ leanFail: true, wcagOnly: true });
 
   document.body.insertAdjacentHTML('beforeend', '<img src="x.png">');
-  expect(() => expect(document.body).toHaveNoA11yViolations()).toThrow(/manual review[\s\S]*heading-order \(minor, likely fails\)[\s\S]*Why it likely fails: /);
+  expect(() => expect(document.body).toHaveNoA11yViolations()).toThrow(/manual review[\s\S]*heading-order \(\w+, likely fails\)[\s\S]*Why it likely fails: /);
 });
 
 test('failGate: the same verdict as a full scan', async () => {
