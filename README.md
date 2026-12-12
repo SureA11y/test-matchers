@@ -517,9 +517,10 @@ A `cantTell` is a question for a person: the engine couldn't prove the answer fr
 A failure message lists the questions after the failures, by review group: those that likely fail, then those that likely pass, each with its lean, then the open ones, which only a person can answer, by rule ([Failure messages](#failure-messages) shows one). `{ howToCheck: true }` lists every question in full, with its steps:
 
 ```
-1) heading-order (minor, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
+1) heading-order (moderate, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
    at body > main > h3
    Go down one level at a time, so an <h2> is followed by an <h3> rather than an <h4>, and the outline of the page stays easy to follow.
+   Severity moderate: A screen reader user moving by headings may think a section is missing or misread how the sections nest, though the content can still be read.
    Why it likely fails: The heading skips a level after the one before it.
    How to check:
      1. Find the heading the report names and note its level and the previous heading's level (from the report or the Accessibility pane).
@@ -540,7 +541,7 @@ test('the settings page has no failures or likely failures', () => {
 ```
 expected no accessibility violations or likely failures, but found 1 likely failure:
 
-1) heading-order (minor, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
+1) heading-order (moderate, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
    ...
 ```
 
@@ -684,7 +685,7 @@ expect(container).toHaveNoA11yViolations({ assumeModal: true });
 
 ## Failure messages
 
-When the assertion fails, the message lists every failing occurrence (not just every rule — one rule can flag several elements), with the rule ID, severity, a human-readable summary, the failing element's selector, and a fix hint where available. It names the `@surea11y/core` release that produced the result, to quote in a bug report, and then lists the [questions](#findings-that-need-review-leans-and-how-to-check), which don't count as failures. With a skipped heading level beside the image:
+When the assertion fails, the message lists every failing occurrence (not just every rule — one rule can flag several elements), with the rule ID, severity, a human-readable summary, the failing element's selector, a fix hint where available, and, where the rule grades its findings (`@surea11y/core` 1.20.0 and later), the finding's own severity and why. It names the `@surea11y/core` release that produced the result, to quote in a bug report, and then lists the [questions](#findings-that-need-review-leans-and-how-to-check), which don't count as failures. With a skipped heading level beside the image:
 
 ```
 expected no accessibility violations, but found 1:
@@ -692,14 +693,16 @@ expected no accessibility violations, but found 1:
 1) img-alt-present (serious): This <img> has no alt attribute.
    at body > main > img
    Add an alt attribute that says what the image shows, or alt="" if the image is purely decorative.
+   Severity serious: A screen reader user gets no text for what the image shows, so its content is lost to them unless nearby text says the same.
 
-Scanned with @surea11y/core 1.17.0.
+Scanned with @surea11y/core 1.20.0.
 
 2 findings need manual review (cantTell, not counted as failures):
 
-1) heading-order (minor, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
+1) heading-order (moderate, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
    at body > main > h3
    Go down one level at a time, so an <h2> is followed by an <h3> rather than an <h4>, and the outline of the page stays easy to follow.
+   Severity moderate: A screen reader user moving by headings may think a section is missing or misread how the sections nest, though the content can still be read.
    Why it likely fails: The heading skips a level after the one before it.
 
 Open questions, which only a person can answer: manual-review.
