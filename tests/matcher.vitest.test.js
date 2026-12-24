@@ -102,13 +102,13 @@ test('runOnly is passed through as the second argument', () => {
 });
 
 test('the options form takes leanFail, and the message lists the questions with their leans', () => {
-  document.body.innerHTML = '<main><h1>Title</h1><h3>Details</h3></main>';
+  document.body.innerHTML = '<main><h1>Your account</h1><h2>Heading</h2></main>';
   expect(document.body).toHaveNoA11yViolations();
   expect(document.body).not.toHaveNoA11yViolations({ leanFail: true });
-  expect(document.body).toHaveNoA11yViolations({ leanFail: true, wcagOnly: true });
+  expect(document.body).toHaveNoA11yViolations({ leanFail: true, runOnly: { excludeRuleIds: ['heading-quality'] } });
 
   document.body.insertAdjacentHTML('beforeend', '<img src="x.png">');
-  expect(() => expect(document.body).toHaveNoA11yViolations()).toThrow(/manual review[\s\S]*heading-order \(\w+, likely fails\)[\s\S]*Why it likely fails: /);
+  expect(() => expect(document.body).toHaveNoA11yViolations()).toThrow(/manual review[\s\S]*heading-quality \(\w+, likely fails\)[\s\S]*Why it likely fails: /);
 });
 
 test('failGate: the same verdict as a full scan', async () => {

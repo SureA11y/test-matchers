@@ -1,6 +1,6 @@
 {
   "name": "@surea11y/test-matchers",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Fail Jest and Vitest tests on accessibility (a11y, WCAG) violations: expect(container).toHaveNoA11yViolations() for React, Vue, Angular, Svelte or plain DOM component tests in jsdom.",
   "keywords": [
     "accessibility",
@@ -75,7 +75,7 @@
     "jest": "^30.5.2",
     "jest-environment-jsdom": "^30.5.2",
     "jsdom": "^29.1.1",
-    "typescript": "^7.0.2",
+    "typescript": "^7.1.2",
     "vitest": "^4.1.11"
   },
   "scripts": {

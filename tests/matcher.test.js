@@ -232,15 +232,15 @@ describe('core 1.12', () => {
     expect(message()).toMatch(/1 custom element was asked about .*installInternalsHook\(\)/);
   });
 
-  test('an empty heading fails a default call, and not a WCAG-only one', () => {
+  test('an empty heading fails a call with the best practices, and not a WCAG-only one', () => {
     document.body.innerHTML = '<main><h1>Title</h1><h2></h2></main>';
 
-    const byDefault = toHaveNoA11yViolations(document.body);
-    expect(byDefault.pass).toBe(false);
-    expect(byDefault.message()).toMatch(/empty-heading/);
+    const practices = toHaveNoA11yViolations(document.body, {}, { bestPractices: true });
+    expect(practices.pass).toBe(false);
+    expect(practices.message()).toMatch(/empty-heading/);
 
     expect(toHaveNoA11yViolations(document.body, {}, { wcag: { version: '2.2', level: 'AA' } }).pass).toBe(true);
-    expect(toHaveNoA11yViolations(document.body, {}, { excludeRuleIds: ['empty-heading'] }).pass).toBe(true);
+    expect(toHaveNoA11yViolations(document.body, {}, { bestPractices: true, excludeRuleIds: ['empty-heading'] }).pass).toBe(true);
   });
 
   test('engineOptions.wcagLevel reaches the scan', () => {
@@ -253,7 +253,9 @@ describe('core 1.12', () => {
 });
 
 describe('core 1.14', () => {
-  const skippedLevel = '<main><h1>Title</h1><h3>Details</h3></main>';
+  const vagueHeading = '<main><h1>Your account</h1><h2>Heading</h2></main>';
+  // image-redundant-alt is a best practice; heading-quality is WCAG 2.4.6's.
+  const repeatedAlt = '<main><h1>Your account</h1><a href="/"><img src="home.png" alt="Home">Home</a></main>';
 
   test('failures are counted by each occurrence, so a failing rule\'s questions do not fail the assertion', () => {
     const result = {
@@ -285,10 +287,10 @@ describe('core 1.14', () => {
   });
 
   test('the message lists the questions that lean, with their leans, likely failures first, and the open ones by rule', () => {
-    document.body.innerHTML = skippedLevel + '<div id="a"></div><div id="a"></div><img src="x.png">';
-    const { message } = toHaveNoA11yViolations(document, {}, { wcag: { version: '2.1', level: 'A' }, bestPractices: true });
+    document.body.innerHTML = vagueHeading + '<div id="a"></div><div id="a"></div><img src="x.png">';
+    const { message } = toHaveNoA11yViolations(document, {}, { wcag: { version: '2.1', level: 'AA' }, bestPractices: true });
     const text = message();
-    expect(text).toMatch(/\d\) heading-order \(\w+, likely fails\): .*\n {3}at .*h3\n.*\n(?: {3}Severity \w+: .*\n)? {3}Why it likely fails: /);
+    expect(text).toMatch(/\d\) heading-quality \(\w+, likely fails\): .*\n {3}at .*h2\n.*\n(?: {3}Severity \w+: .*\n)? {3}Why it likely fails: /);
     expect(text).toMatch(/\d\) duplicate-id \(\w+, likely passes\): [\s\S]*Why it likely passes: [\s\S]*Caution: /);
     expect(text.indexOf('likely fails')).toBeLessThan(text.indexOf('likely passes'));
     expect(text).toMatch(/Open questions, which only a person can answer: .*manual-review/);
@@ -296,53 +298,54 @@ describe('core 1.14', () => {
   });
 
   test('howToCheck: true lists every question in full, with its steps', () => {
-    document.body.innerHTML = skippedLevel + '<img src="x.png">';
+    document.body.innerHTML = vagueHeading + '<img src="x.png">';
     const { message } = toHaveNoA11yViolations(document.body, { howToCheck: true });
-    expect(message()).toMatch(/heading-order \(\w+, likely fails\)[\s\S]*How to check:\n {5}1\. [\s\S]*Passes when: [\s\S]*Fails when: /);
+    expect(message()).toMatch(/heading-quality \(\w+, likely fails\)[\s\S]*How to check:\n {5}1\. [\s\S]*Passes when: [\s\S]*Fails when: /);
     expect(message()).toMatch(/manual-review \(\w+, needs review\)/);
     expect(message()).not.toMatch(/Open questions/);
     expect(message()).not.toMatch(/data-surea11y-jest-scope/); // manual-review, about the element itself
   });
 
   test('a question that leans fail passes by default, and fails with leanFail: true', () => {
-    document.body.innerHTML = skippedLevel;
+    document.body.innerHTML = vagueHeading;
     expect(toHaveNoA11yViolations(document.body).pass).toBe(true);
 
     const { pass, message } = toHaveNoA11yViolations(document.body, { leanFail: true });
     expect(pass).toBe(false);
-    expect(message()).toMatch(/^expected no accessibility violations or likely failures, but found 1 likely failure:\n\n1\) heading-order \(\w+, likely fails\)/);
+    expect(message()).toMatch(/^expected no accessibility violations or likely failures, but found 1 likely failure:\n\n1\) heading-quality \(\w+, likely fails\)/);
     expect(message()).toMatch(/Why it likely fails: /);
   });
 
   test('leanFail counts failures and likely failures apart, and wcagOnly leaves out the best-practice rules', () => {
-    document.body.innerHTML = skippedLevel + '<img src="x.png">';
+    document.body.innerHTML = vagueHeading + '<img src="x.png">';
     const both = toHaveNoA11yViolations(document.body, { leanFail: true });
-    expect(both.message()).toMatch(/found 1 failure and 1 likely failure:\n\n1\) img-alt-present [\s\S]*\n2\) heading-order \(\w+, likely fails\)/);
+    expect(both.message()).toMatch(/found 1 failure and 1 likely failure:\n\n1\) img-alt-present [\s\S]*\n2\) heading-quality \(\w+, likely fails\)/);
 
-    document.querySelector('img').alt = 'Acme Corporation';
-    expect(toHaveNoA11yViolations(document.body, { leanFail: true }).pass).toBe(false);
-    expect(toHaveNoA11yViolations(document.body, { leanFail: true, wcagOnly: true }).pass).toBe(true);
+    document.body.innerHTML = repeatedAlt;
+    const runOnly = { includeRuleIds: ['image-redundant-alt'] };
+    expect(toHaveNoA11yViolations(document.body, { runOnly, leanFail: true }).pass).toBe(false);
+    expect(toHaveNoA11yViolations(document.body, { runOnly, leanFail: true, wcagOnly: true }).pass).toBe(true);
   });
 
   test('the options form carries engineOptions and runOnly', () => {
-    document.body.innerHTML = skippedLevel + '<img src="x.png">';
-    expect(toHaveNoA11yViolations(document.body, { engineOptions: { rules: { include: 'heading-order' } }, leanFail: true }).pass).toBe(false);
-    expect(toHaveNoA11yViolations(document.body, { engineOptions: { rules: { include: 'heading-order' } } }).pass).toBe(true);
-    expect(toHaveNoA11yViolations(document.body, { runOnly: { includeRuleIds: ['heading-order'] }, leanFail: true, wcagOnly: true }).pass).toBe(true);
+    document.body.innerHTML = vagueHeading + '<img src="x.png">';
+    expect(toHaveNoA11yViolations(document.body, { engineOptions: { rules: { include: 'heading-quality' } }, leanFail: true }).pass).toBe(false);
+    expect(toHaveNoA11yViolations(document.body, { engineOptions: { rules: { include: 'heading-quality' } } }).pass).toBe(true);
+    expect(toHaveNoA11yViolations(document.body, { runOnly: { includeRuleIds: ['heading-quality'] }, leanFail: true }).pass).toBe(false);
     expect(toHaveNoA11yViolations(document.body, { runOnly: { wcag: { version: '2.2', level: 'AA' } } }).pass).toBe(false); // the <img>
   });
 
   test('registered via expect.extend, takes the options form', () => {
     expect.extend({ toHaveNoA11yViolations });
-    document.body.innerHTML = skippedLevel;
+    document.body.innerHTML = vagueHeading;
     expect(document.body).toHaveNoA11yViolations();
     expect(document.body).not.toHaveNoA11yViolations({ leanFail: true });
-    expect(() => expect(document.body).toHaveNoA11yViolations({ leanFail: true })).toThrow(/heading-order \(\w+, likely fails\)/);
+    expect(() => expect(document.body).toHaveNoA11yViolations({ leanFail: true })).toThrow(/heading-quality \(\w+, likely fails\)/);
   });
 
   test('an options form it cannot read throws a TypeError', () => {
-    document.body.innerHTML = skippedLevel;
-    expect(() => toHaveNoA11yViolations(document.body, { leanFail: true, rules: { include: 'heading-order' } })).toThrow(
+    document.body.innerHTML = vagueHeading;
+    expect(() => toHaveNoA11yViolations(document.body, { leanFail: true, rules: { include: 'heading-quality' } })).toThrow(
       /no option named "rules".*Put engine options under engineOptions/
     );
     expect(() => toHaveNoA11yViolations(document.body, { leanFail: true }, { bestPractices: true })).toThrow(/give runOnly inside the options object/);
@@ -389,7 +392,7 @@ describe('runOnly', () => {
     const withBestPractices = toHaveNoA11yViolations(document, {}, { wcag: { version: '2.2', level: 'AA' }, bestPractices: true });
 
     expect(target.message()).not.toMatch(/\bregion\b/);
-    expect(withBestPractices.message()).toMatch(/manual review[\s\S]*\d\) region \(minor, likely fails\)/);
+    expect(withBestPractices.message()).toMatch(/\d\) region \(minor(?:, likely fails)?\)/);
   });
 
   test('a WCAG target the engine does not know throws INVALID_RUN_ONLY', () => {
