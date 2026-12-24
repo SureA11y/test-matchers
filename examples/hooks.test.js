@@ -50,7 +50,7 @@ test('saving says so to assistive technology', async () => {
 });
 
 test('leanFail also fails on the questions that likely fail', () => {
-  document.body.innerHTML = '<main><h1>Account</h1><h3>Billing</h3></main>';
-  expect(document.body).toHaveNoA11yViolations(); // heading-order is a question
+  document.body.innerHTML = '<main><h1>Account</h1><h2>Heading</h2></main>';
+  expect(document.body).toHaveNoA11yViolations(); // heading-quality asks a question
   expect(document.body).not.toHaveNoA11yViolations({ leanFail: true }); // that leans fail
 });

@@ -511,19 +511,20 @@ document.documentElement.setAttribute('lang', 'en');
 
 A `cantTell` is a question for a person: the engine couldn't prove the answer from the page. With `@surea11y/core` 1.14, a question says more:
 
-- **Which way it leans.** Where the page's evidence points one way, the occurrence has a `lean`: `toward` (`'fail'` or `'pass'`), `why`, and sometimes a `caution` saying what could make it wrong. A skipped heading level leans fail; a duplicate id under a WCAG 2.1 target, which the 2023 errata count as meeting 4.1.1, leans pass. A lean counted against the W3C ACT test cases on five cases or more also says how often it was right (`measured`). The outcome stays `cantTell` either way. See core's [`LEANS.md`](https://github.com/SureA11y/core/blob/main/docs/LEANS.md).
+- **Which way it leans.** Where the page's evidence points one way, the occurrence has a `lean`: `toward` (`'fail'` or `'pass'`), `why`, and sometimes a `caution` saying what could make it wrong. A heading that only says "Heading" leans fail; a duplicate id under a WCAG 2.1 target, which the 2023 errata count as meeting 4.1.1, leans pass. A lean counted against the W3C ACT test cases on five cases or more also says how often it was right (`measured`). The outcome stays `cantTell` either way. See core's [`LEANS.md`](https://github.com/SureA11y/core/blob/main/docs/LEANS.md).
 - **How to check it.** Each question of a core rule carries `howToCheck`: `steps` starting from the element it names, and what a person sees if it passes (`passWhen`) or fails (`failWhen`), in the scan's locale. The matcher's scan (`runDomRulesInPage`) adds them, with the steps of your packs' rules too.
 
 A failure message lists the questions after the failures, by review group: those that likely fail, then those that likely pass, each with its lean, then the open ones, which only a person can answer, by rule ([Failure messages](#failure-messages) shows one). `{ howToCheck: true }` lists every question in full, with its steps:
 
 ```
-1) heading-order (moderate, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
-   at body > main > h3
-   Go down one level at a time, so an <h2> is followed by an <h3> rather than an <h4>, and the outline of the page stays easy to follow.
-   Severity moderate: A screen reader user moving by headings may think a section is missing or misread how the sections nest, though the content can still be read.
-   Why it likely fails: The heading skips a level after the one before it.
+1) heading-quality (moderate, likely fails): This heading's accessible name ("Heading") is a placeholder rather than a description of the content it introduces.
+   at body > main > h2
+   Rewrite the heading so it names the topic or purpose of the content that follows it.
+   Severity moderate: Screen reader users moving by headings can't tell what the section holds from its heading, and must read into it to find out.
+   Why it likely fails: The heading is text a template leaves in place, which describes no content.
+   Caution: A design-system or documentation page can show such a heading as a sample.
    How to check:
-     1. Find the heading the report names and note its level and the previous heading's level (from the report or the Accessibility pane).
+     1. Find the heading the report names and read its text.
      ...
 ```
 
@@ -531,17 +532,16 @@ A failure message lists the questions after the failures, by review group: those
 
 ```js
 test('the settings page has no failures or likely failures', () => {
-  const { container } = render(<Settings />); // an <h1>, then an <h3>
-  expect(container).toHaveNoA11yViolations(); // passes: heading-order is a question
+  const { container } = render(<Settings />); // has <h2>Heading</h2>
+  expect(container).toHaveNoA11yViolations(); // passes: heading-quality asks a question
   expect(container).toHaveNoA11yViolations({ leanFail: true }); // fails: it leans fail
-  expect(container).toHaveNoA11yViolations({ leanFail: true, wcagOnly: true }); // passes: heading-order is a best practice
 });
 ```
 
 ```
 expected no accessibility violations or likely failures, but found 1 likely failure:
 
-1) heading-order (moderate, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
+1) heading-quality (moderate, likely fails): This heading's accessible name ("Heading") is a placeholder rather than a description of the content it introduces.
    ...
 ```
 
@@ -699,11 +699,12 @@ Scanned with @surea11y/core 1.20.0.
 
 2 findings need manual review (cantTell, not counted as failures):
 
-1) heading-order (moderate, likely fails): This level-3 heading "Notifications" follows the level-1 heading "Settings", skipping a level.
-   at body > main > h3
-   Go down one level at a time, so an <h2> is followed by an <h3> rather than an <h4>, and the outline of the page stays easy to follow.
-   Severity moderate: A screen reader user moving by headings may think a section is missing or misread how the sections nest, though the content can still be read.
-   Why it likely fails: The heading skips a level after the one before it.
+1) heading-quality (moderate, likely fails): This heading's accessible name ("Heading") is a placeholder rather than a description of the content it introduces.
+   at body > main > h2
+   Rewrite the heading so it names the topic or purpose of the content that follows it.
+   Severity moderate: Screen reader users moving by headings can't tell what the section holds from its heading, and must read into it to find out.
+   Why it likely fails: The heading is text a template leaves in place, which describes no content.
+   Caution: A design-system or documentation page can show such a heading as a sample.
 
 Open questions, which only a person can answer: manual-review.
 ```
@@ -741,6 +742,15 @@ Scanned with @surea11y/core 1.20.0.
 
 Questions, which only a person can answer: manual-review.
 ```
+
+## What changes with `@surea11y/core` 1.21
+
+With `@surea11y/core` 1.21.0, what a scan through this matcher shows differently from 1.20 (core's [`CHANGELOG.md`](https://github.com/SureA11y/core/blob/main/CHANGELOG.md) has the full list):
+
+- **Best practices are optional.** A call that selects no rules no longer runs the rules that map to no WCAG criterion, such as `region`, `heading-order` and `empty-heading`. To run them, pass `{ bestPractices: true }` as `runOnly`: on its own it runs only those, and with `wcag` it adds them to the target.
+- **18 best-practice rules now fail** what they used to ask about, such as a skipped heading level or a page with no main landmark. If you run the best practices and gate on failures, expect new ones.
+- **A new question.** `link-line-contrast` (1.4.11) asks about a link that only a faint underline or border sets apart from the text around it.
+- **Text on a simple gradient is measured**, so some contrast questions become passes or failures.
 
 ## What changes with `@surea11y/core` 1.19
 
