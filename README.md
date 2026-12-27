@@ -1,6 +1,6 @@
 # @surea11y/test-matchers
 
-**Fail a Jest or Vitest test when a component has accessibility violations.** Render your React, Vue, Angular or Svelte component (or any DOM) in a jsdom test, then:
+**Accessibility testing for Jest and Vitest: catch violations in your component tests.** Render your React, Vue, Angular or Svelte component (or any DOM) in a jsdom test, then:
 
 ```js
 expect(container).toHaveNoA11yViolations();
