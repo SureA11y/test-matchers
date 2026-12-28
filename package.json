@@ -55,7 +55,7 @@
     "LICENSE"
   ],
   "dependencies": {
-    "@surea11y/binding-base": "^1.11.0"
+    "@surea11y/binding-base": "^1.11.1"
   },
   "peerDependencies": {
     "@surea11y/core": "^1.18.0",
