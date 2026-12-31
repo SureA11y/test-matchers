@@ -82,5 +82,12 @@
     "test": "npm run test:jest && npm run test:vitest",
     "test:jest": "jest",
     "test:vitest": "vitest run"
+  },
+  "overrides": {
+    "glob@10": "^15.0.20",
+    "glob@13": "^15.0.20",
+    "minimatch@9": "^11.0.31",
+    "minimatch@10": "^11.0.31",
+    "parse5@7": "^8.1.1"
   }
 }
